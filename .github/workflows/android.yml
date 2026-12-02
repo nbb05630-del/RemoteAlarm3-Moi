@@ -1,0 +1,45 @@
+
+name: Build Remote Alarm 3 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract Android project
+        run: |
+          mkdir -p /tmp/remotealarm
+          unzip -q RemoteAlarm3-Android-Source.zip -d /tmp/remotealarm
+          test -f /tmp/remotealarm/RemoteAlarm3/settings.gradle.kts
+          cp -R /tmp/remotealarm/RemoteAlarm3/. .
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: |
+          sed -i '/id("com.google.gms.google-services")/d' app/build.gradle.kts
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RemoteAlarm3-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
